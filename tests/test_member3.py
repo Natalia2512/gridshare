@@ -4,6 +4,8 @@ from gridshare import metrics as M
 from gridshare import regulator as R
 from pathlib import Path
 
+import pytest
+
 
 def test_baseline_policy_is_neutral():
     cfg = C.SimConfig(regulator_mode="none")
@@ -207,6 +209,7 @@ def test_renewable_share_includes_local_market_netting_not_only_p2p():
 
 
 def test_chart_generation(tmp_path):
+    pytest.importorskip("matplotlib")  # charts are optional: skip if matplotlib is missing
     from gridshare import charts
     data = {
         "baseline": [C.StepMetrics(step=0, tradable_kwh=10, p2p_kwh=4, p2p_potential_share=.4)],
