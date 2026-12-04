@@ -5,10 +5,12 @@ balances its energy in three stages every hour (self-balancing → bilateral P2P
 negotiation → local market through the load aggregator), guided by a regulator,
 with every agreed trade recorded on a Proof-of-Stake blockchain with 10+ validators.
 
-> **Status of this version (Member 4):** blockchain, simulation controller, demo,
-> tests and CI are complete. The modules of Members 1–3 are currently **stubs**
-> (`gridshare/stubs/`), so the whole pipeline already runs end to end. When the
-> real modules are added they are used automatically. See `INTEGRATION.md`.
+> **Status:** blockchain, simulation controller, demo, report, tests and CI
+> (Member 4) and regulator, metrics and charts (Member 3) are complete. The
+> prosumer, decision and trading modules (Members 1–2) still run on **stubs**
+> (`gridshare/stubs/`), so the whole pipeline already runs end to end; the real
+> modules are used automatically once merged. See `INTEGRATION.md`; the regulator
+> rules are in `docs/regulator_spec.md`.
 
 ## Where to write your code (team)
 
@@ -98,11 +100,25 @@ opening the browser, `--no-report` skips it. On CI servers it is never opened.
 pytest -q
 ```
 
-76 tests: blockchain (validators, hashing, signatures, quorum, proposer and stake
+91 tests: blockchain (validators, hashing, signatures, quorum, proposer and stake
 history, tampering, truncation, malformed/NaN/invalid/double-spent trades),
-interface contract, stubs, CLI, HTML report, and full 24-step runs of all scenarios.
+interface contract, stubs, regulator and metrics (Member 3), CLI, HTML report,
+submission ZIP, and full 24-step runs of all scenarios.
 GitHub Actions (`.github/workflows/ci.yml`) runs the tests and the full
 simulation on every push and pull request, on Linux and Windows.
+
+## Submission ZIP (Member 4)
+
+```bash
+python tools/make_submission.py --slides GridShare100_slides.pdf
+```
+
+Writes `dist/GridShare100_submission.zip` with the code, tests, example data,
+docs, README, `HOW_TO_RUN.txt` and the slides under `slides/` (no `results/`,
+caches or personal folders). It then unzips the file into a temporary folder and
+runs the tests and the full demo there, exactly as the professor would, and warns
+if the deck has 10 or more slides or if a module still runs on a stub. Use
+`--no-slides` for a trial build.
 
 ## 4. Scenarios
 
@@ -121,10 +137,15 @@ gridshare/
   blockchain.py    Member 4 – PoS ledger
   simulation.py    Member 4 – 24-step controller, scenario configs, output writer
   report.py        Member 4 – self-contained HTML report
+  regulator.py     Member 3 – regulator policy (see docs/regulator_spec.md)
+  metrics.py       Member 3 – per-step KPIs and anti-gouging violations
+  charts.py        Member 3 – scenario comparison charts
   fixtures.py      loaders for example_inputs/ and example_outputs/
-  stubs/           temporary stand-ins for Members 1-3
+  stubs/           temporary stand-ins until the real modules are merged
 run_demo.py        Member 4 – CLI / live demo
 tools/make_fixtures.py   regenerates the example files
+tools/make_submission.py builds the ZIP for the course submission
+docs/              regulator rule specification
 tests/             pytest suite
 ```
 

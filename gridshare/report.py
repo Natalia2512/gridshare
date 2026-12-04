@@ -23,6 +23,9 @@ CHART_TITLES = {
     "community_cost_eur": "Community energy cost paid to the aggregator (negative = net revenue)",
     "regulator_bonus_eur": "Regulator bonus paid to P2P sellers",
     "energy_profile": "Community energy profile (first scenario)",
+    "fairness_jain": "Buyer price fairness (Jain index, 1 = equal unit prices)",
+    "renewable_share": "Community demand served by local PV",
+    "scenario_p2p_utilisation": "Scenario comparison: P2P utilisation of tradable energy",
 }
 
 CSS = """
