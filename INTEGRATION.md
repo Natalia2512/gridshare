@@ -25,6 +25,7 @@ All types are in `gridshare/contract.py`. Units: 1 step = 1 hour, kWh, EUR/kWh.
 * orders: quantity > 0, never more than that prosumer's surplus (SELL) or deficit (BUY)
 
 **Member 2**
+* regulator rules to enforce (bonus, green-first priority, one-step bans): see `docs/regulator_spec.md`
 * every transaction: quantity > 0, price ≥ 0, buyer ≠ seller, unique ID
 * `market_type`: `P2P` (between two prosumers) or `LOCAL` (one side must be `"AGGREGATOR"`)
 * P2P quantity never exceeds what was offered or requested in the orders

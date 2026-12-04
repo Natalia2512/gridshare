@@ -1,4 +1,7 @@
-# Member 3 — Regulator Rule Specification
+# Regulator Rule Specification (Member 3)
+
+Implemented in `gridshare/regulator.py` (policy) and `gridshare/metrics.py` (violations, KPIs).
+Member 2 enforces bonus, priority and bans inside `gridshare/trading.py`; see section 2.
 
 ## 1. Primary objective
 
@@ -62,13 +65,14 @@ Uses the same priority and anti-gouging rules, but updates the bonus from previo
 Let:
 
 - `u[t-1]` = previous P2P utilisation
-- `b[t-1]` = previous bonus
+- base bonus `b0` = 0.0125 EUR/kWh
 - target = 0.90
-- gain = 0.02
+- gain `k` = 0.05 EUR/kWh per unit of utilisation error
+- cap = 0.06 EUR/kWh
 
 Then:
 
-`b[t] = clip(0.0125 + 0.05 × (0.90 - u[t-1]), 0, 0.06)`
+`b[t] = clip(b0 + k × (target - u[t-1]), 0, cap) = clip(0.0125 + 0.05 × (0.90 - u[t-1]), 0, 0.06)`
 
 This is a stateless proportional feedback rule. At the 90% target the bonus is the base 0.0125 EUR/kWh; below target it rises and above target it falls. The rule does not need to reconstruct a previous bonus from subsidy spending, so it remains well-defined even when previous P2P volume is zero.
 
