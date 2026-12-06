@@ -108,131 +108,100 @@ def generate_decisions(all_states):
 
 
 #test
+
+# Tests
 if __name__ == "__main__":
 
-    decision = make_decision(
-        prosumer_id="P001",
-        step=8,
-        pv_forecast_kwh=5.0,
-        load_kwh=3.0,
-        price_forecast_eur_kwh=0.20,
-        behavior="conservative"
+    from prosumer import generate_community, generate_profiles
+    from collections import Counter
+
+    # Test 1: Expected energy surplus
+    decision1 = make_decision(
+        "TEST1", 0, 5.0, 3.0, 0.20, "conservative"
     )
 
-    print(decision)
-    decision = make_decision(
-    prosumer_id="P002",
-    step=8,
-    pv_forecast_kwh=2.0,
-    load_kwh=5.0,
-    price_forecast_eur_kwh=0.20,
-    behavior="aggressive"
-)
-
-print(decision)
-decision = make_decision(
-    prosumer_id="P003",
-    step=8,
-    pv_forecast_kwh=3.0,
-    load_kwh=3.0,
-    price_forecast_eur_kwh=0.20,
-    behavior="green-oriented"
-)
-
-print(decision)
-from prosumer import generate_community, generate_profiles
-
-community = generate_community()
-all_states = generate_profiles(community)
-
-all_decisions = generate_decisions(all_states)
-
-print("Total decisions:", len(all_decisions))
-print(all_decisions[:5])
-
-# Validate all generated decisions
-
-valid_sides = ("BUY", "SELL", "NO TRADE")
-
-errors = 0
-
-for decision in all_decisions:
-
-    if decision.side not in valid_sides:
-        errors += 1
-
-    if decision.quantity_kwh < 0:
-        errors += 1
-
-    if decision.limit_price_eur_kwh < 0:
-        errors += 1
-
-print("Invalid decisions:", errors)
-
-from collections import Counter
-
-decision_counts = Counter(
-    decision.side for decision in all_decisions
-)
-
-print("Decision distribution:")
-print(decision_counts)
-prosumer_counts = Counter(
-    decision.prosumer_id for decision in all_decisions
-)
-
-print("Number of prosumers:", len(prosumer_counts))
-print("Minimum decisions per prosumer:", min(prosumer_counts.values()))
-print("Maximum decisions per prosumer:", max(prosumer_counts.values()))
-
-step_errors = 0
-
-for prosumer_id, count in prosumer_counts.items():
-    steps = [
-        decision.step
-        for decision in all_decisions
-        if decision.prosumer_id == prosumer_id
-    ]
-
-    if sorted(steps) != list(range(24)):
-        step_errors += 1
-
-print("Prosumers with missing or duplicated hours:", step_errors)
-
-# Test 1: Expected energy surplus
-decision1 = make_decision(
-    "TEST1", 0, 5.0, 3.0, 0.20, "conservative"
-)
-
-# Test 2: Expected energy deficit
-decision2 = make_decision(
-    "TEST2", 0, 2.0, 5.0, 0.20, "aggressive"
-)
-
-# Test 3: Exact energy balance
-decision3 = make_decision(
-    "TEST3", 0, 3.0, 3.0, 0.20, "green-oriented"
-)
-
-print(decision1)
-print(decision2)
-print(decision3)
-
-behaviors = ["conservative", "aggressive", "green-oriented"]
-
-for behavior in behaviors:
-    buy_price = calculate_limit_price(behavior, "BUY", 0.20)
-    sell_price = calculate_limit_price(behavior, "SELL", 0.20)
-
-    print(
-        behavior,
-        "| BUY:", round(buy_price, 3),
-        "| SELL:", round(sell_price, 3)
+    # Test 2: Expected energy deficit
+    decision2 = make_decision(
+        "TEST2", 0, 2.0, 5.0, 0.20, "aggressive"
     )
+
+    # Test 3: Exact energy balance
+    decision3 = make_decision(
+        "TEST3", 0, 3.0, 3.0, 0.20, "green-oriented"
+    )
+
+    print(decision1)
+    print(decision2)
+    print(decision3)
+
+    # Test pricing rules for all behaviours
+    behaviors = ["conservative", "aggressive", "green-oriented"]
+
+    for behavior in behaviors:
+        buy_price = calculate_limit_price(behavior, "BUY", 0.20)
+        sell_price = calculate_limit_price(behavior, "SELL", 0.20)
+
+        print(
+            behavior,
+            "| BUY:", round(buy_price, 3),
+            "| SELL:", round(sell_price, 3)
+        )
 
     # Edge case: zero PV and zero load
-zero_decision = make_decision(
-    "TEST4", 0, 0.0, 0.0, 0.20, "conservative"
-)
+    zero_decision = make_decision(
+        "TEST4", 0, 0.0, 0.0, 0.20, "conservative"
+    )
+    print("Zero PV and zero load:", zero_decision)
 
-print("Zero PV and zero load:", zero_decision)
+    # Integration test: generate decisions for all prosumers
+    community = generate_community()
+    all_states = generate_profiles(community)
+    all_decisions = generate_decisions(all_states)
+
+    print("Total decisions:", len(all_decisions))
+    print(all_decisions[:5])
+
+    # Validate generated decisions
+    valid_sides = ("BUY", "SELL", "NO TRADE")
+    errors = 0
+
+    for decision in all_decisions:
+        if decision.side not in valid_sides:
+            errors += 1
+        if decision.quantity_kwh < 0:
+            errors += 1
+        if decision.limit_price_eur_kwh < 0:
+            errors += 1
+
+    print("Invalid decisions:", errors)
+
+    # Decision distribution
+    decision_counts = Counter(
+        decision.side for decision in all_decisions
+    )
+    print("Decision distribution:")
+    print(decision_counts)
+
+    # Check number of decisions per prosumer
+    prosumer_counts = Counter(
+        decision.prosumer_id for decision in all_decisions
+    )
+
+    print("Number of prosumers:", len(prosumer_counts))
+    print("Minimum decisions per prosumer:", min(prosumer_counts.values()))
+    print("Maximum decisions per prosumer:", max(prosumer_counts.values()))
+
+    # Check that every prosumer has exactly hours 0–23
+    step_errors = 0
+
+    for prosumer_id in prosumer_counts:
+        steps = [
+            decision.step
+            for decision in all_decisions
+            if decision.prosumer_id == prosumer_id
+        ]
+
+        if sorted(steps) != list(range(24)):
+            step_errors += 1
+
+    print("Prosumers with missing or duplicated hours:", step_errors)
