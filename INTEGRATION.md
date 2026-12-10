@@ -23,9 +23,12 @@ All types are in `gridshare/contract.py`. Units: 1 step = 1 hour, kWh, EUR/kWh.
 * no negative values; never surplus and deficit at the same time
 * `self_consumed + surplus == pv` and `self_consumed + deficit == demand`
 * orders: quantity > 0, never more than that prosumer's surplus (SELL) or deficit (BUY)
+* `local_limit_price` (contract 1.2, optional): the price the prosumer accepts in the
+  LOCAL market for what is not traded P2P; finite and >= 0, or `None` (= `limit_price`)
 
 **Member 2**
 * regulator rules to enforce (bonus, green-first priority, one-step bans): see `docs/regulator_spec.md`
+* local market: rank the remaining orders by `order.local_price` (their own local price), not a fixed price
 * every transaction: quantity > 0, price ≥ 0, buyer ≠ seller, unique ID
 * `market_type`: `P2P` (between two prosumers) or `LOCAL` (one side must be `"AGGREGATOR"`)
 * P2P quantity never exceeds what was offered or requested in the orders

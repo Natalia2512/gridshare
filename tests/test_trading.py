@@ -223,3 +223,26 @@ def test_real_module_is_loaded_and_full_run_passes():
     for scenario in ("baseline", "fixed", "adaptive", "pv_shortage"):
         r = run_simulation(config_for(scenario))
         assert r.chain_valid and r.all_trades_on_chain and r.energy_balance_ok
+
+
+def test_local_market_uses_each_prosumers_local_price():
+    """Contract 1.2: the local auction ranks the prosumers' own local prices."""
+    import dataclasses
+    from gridshare import contract as C
+    from gridshare.trading import clear_markets
+    cfg = C.SimConfig()
+    ps = [C.ProsumerState("S1", 0, "conservative", 2.0, 0.0, 2.0, 0.2, 0.0, 2.0, 0.0),
+          C.ProsumerState("B1", 0, "conservative", 0.0, 2.0, 0.0, 0.2, 0.0, 0.0, 2.0)]
+    # P2P prices do not cross (ask 0.22 > bid 0.18) but local prices do (0.15 <= 0.25)
+    orders = [C.Order("s", 0, "S1", "SELL", 2.0, 0.22, "conservative", local_limit_price=0.15),
+              C.Order("b", 0, "B1", "BUY", 2.0, 0.18, "conservative", local_limit_price=0.25)]
+    m = clear_markets(0, orders, ps, C.Policy(0), cfg)
+    C.validate_market(m, orders, ps, C.Policy(0), 0)
+    assert not [t for t in m.transactions if t.market_type == "P2P"]
+    legs = [t for t in m.transactions if t.market_type == "LOCAL"]
+    assert len(legs) == 2 and all(t.price_eur_per_kwh == pytest.approx(0.20) for t in legs)
+    assert m.residual_import_kwh == 0 and m.residual_export_kwh == 0
+    # without local prices the same orders go to the grid tariffs
+    plain = [dataclasses.replace(o, local_limit_price=None) for o in orders]
+    m2 = clear_markets(0, plain, ps, C.Policy(0), cfg)
+    assert {t.price_eur_per_kwh for t in m2.transactions} == {cfg.grid_retail_price, cfg.grid_feed_in_price}

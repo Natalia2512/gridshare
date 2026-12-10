@@ -40,7 +40,7 @@ SCENARIOS: Dict[str, Dict] = {
     "baseline": {"regulator_mode": "none", "pv_scale": 1.0},
     "fixed": {"regulator_mode": "fixed", "pv_scale": 1.0},
     "adaptive": {"regulator_mode": "adaptive", "pv_scale": 1.0},
-    "pv_shortage": {"regulator_mode": "adaptive", "pv_scale": 0.3},
+    "pv_shortage": {"regulator_mode": "adaptive", "pv_scale": 0.5},   # Member 1: -40..60 % PV per household
 }
 
 

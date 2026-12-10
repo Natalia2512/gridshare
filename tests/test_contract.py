@@ -117,3 +117,17 @@ def test_unknown_banned_and_nan_metrics_detected():
         C.validate_market(market, orders, ps, policy, FIXTURE_STEP)
     with pytest.raises(C.ContractError, match="finite"):
         C.validate_metrics(C.StepMetrics(step=1, tradable_kwh=float("nan")), 1)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), -0.1])
+def test_bad_local_limit_price_detected(bad):
+    ps, orders = load_prosumers(), load_orders()
+    orders[0] = dataclasses.replace(orders[0], local_limit_price=bad)
+    with pytest.raises(C.ContractError, match="local_limit_price"):
+        C.validate_orders(orders, ps, FIXTURE_STEP)
+
+
+def test_local_price_falls_back_to_limit_price():
+    o = load_orders()[0]
+    assert o.local_limit_price is None and o.local_price == o.limit_price
+    assert dataclasses.replace(o, local_limit_price=0.1).local_price == 0.1
