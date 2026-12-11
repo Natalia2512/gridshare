@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Everything the professor needs; anything else in the repository is left out.
 INCLUDE_DIRS = ["gridshare", "tests", "tools", "example_inputs", "example_outputs", "docs"]
-INCLUDE_FILES = ["run_demo.py", "requirements.txt", "README.md", "INTEGRATION.md"]
+INCLUDE_FILES = ["run_demo.py", "requirements.txt", "README.md"]
 SKIP_DIR_NAMES = {"__pycache__", ".pytest_cache", ".git", ".venv", "venv", "results", "dist"}
 SKIP_SUFFIXES = (".pyc", ".pyo")
 SLIDE_SUFFIXES = (".pdf", ".pptx")
