@@ -33,7 +33,7 @@ def experiment(study, label, seed, scale, gain, reward=True, bans=True, priority
                        banned_prosumers=p.banned_prosumers if bans else [],
                        price_cap_eur_per_kwh=p.price_cap_eur_per_kwh if bans else None,
                        max_markup=p.max_markup if bans else None)
-    config = config_for('pv_shortage' if scale == 0.3 else 'adaptive', seed=seed,
+    config = config_for('pv_shortage' if scale == 0.5 else 'adaptive', seed=seed,
                         regulator_mode=mode, pv_scale=scale)
     with patch.object(regulator, 'ADAPTIVE_GAIN', gain), patch.object(regulator, 'FIXED_BONUS', base_bonus), patch.object(regulator, 'get_policy', policy):
         result = run_simulation(config)
@@ -87,7 +87,7 @@ def main():
         print('PRELIMINARY: some modules are stubs.', flush=True)
     rows = []
     for seed in args.seeds:
-        for scale in (1.0, 0.3):
+        for scale in (1.0, 0.5):
             rows.append(experiment('matched_base', 'price_only', seed, scale, 0.0,
                                    False, False, 'price', 'none'))
             rows.append(experiment('matched_base', 'original_combined', seed, scale, 0.05,

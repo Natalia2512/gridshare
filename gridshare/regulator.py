@@ -33,7 +33,7 @@ from .contract import Policy, SimConfig, StepMetrics
 # increase it when P2P utilisation falls below target and reduce it otherwise.
 FIXED_BONUS = 0.0125  # EUR/kWh
 TARGET_P2P_SHARE = 0.90
-ADAPTIVE_GAIN = 0.05  # EUR/kWh per unit of utilisation error
+ADAPTIVE_GAIN = 0.01  # EUR/kWh per unit of utilisation error
 MAX_BONUS = 0.06      # hard budget/safety cap, EUR/kWh
 
 # Anti-gouging safeguards. A seller that violates either rule in step t is
