@@ -12,7 +12,7 @@ SERIES = [
     ("p2p_potential_share", "P2P utilisation of locally tradable energy", "share", True),
     ("p2p_kwh", "P2P traded energy by hour", "kWh", False),
     ("grid_import_kwh", "External-grid import by hour", "kWh", False),
-    ("community_cost_eur", "Community external-energy cost by hour", "EUR", False),
+    ("community_cost_eur", "Net prosumer payments to aggregator by hour", "EUR", False),
     ("regulator_bonus_eur", "Regulator P2P incentive cost by hour", "EUR", False),
     ("fairness_jain", "Buyer price fairness (Jain index)", "index", True),
     ("renewable_share", "Community demand served by local PV", "share", True),
@@ -24,7 +24,13 @@ def _save_line_chart(plt, results, key, title, ylabel, path, is_share=False):
     for scenario, metrics in results.items():
         ax.plot(
             [m.step for m in metrics],
-            [getattr(m, key) for m in metrics],
+            [
+                float("nan")
+                if key == "p2p_potential_share"
+                and m.tradable_kwh <= 1e-9
+                else getattr(m, key)
+                for m in metrics
+            ],
             marker="o",
             markersize=3,
             label=scenario,

@@ -11,11 +11,11 @@ The main KPI is:
 
 `P2P utilisation = P2P energy traded / min(total community surplus, total community deficit)`
 
-This is preferred to "minimise grid import" because, with the current project assumptions (no battery and no flexible load), net external-grid import is physically determined by total demand minus total PV. The regulator can change the trading route and incentives, but not that physical balance.
+This is preferred to "minimise grid import" because, with the current project assumptions (no battery and no flexible load), external-grid import minus export is physically determined by total demand minus total PV. The regulator can change the trading route and incentives, but not that physical balance.
 
 Target for the adaptive policy: **90% P2P utilisation when P2P trading is physically possible.**
 
-Secondary KPIs: community external-energy cost, regulator incentive cost, locally used renewable share, and buyer-price fairness (Jain index).
+Secondary KPIs: net prosumer payments to the aggregator, regulator incentive cost, locally used renewable share, and buyer-price fairness (Jain index).
 
 ## 2. Regulatory mechanisms
 
@@ -67,12 +67,12 @@ Let:
 - `u[t-1]` = previous P2P utilisation
 - base bonus `b0` = 0.0125 EUR/kWh
 - target = 0.90
-- gain `k` = 0.05 EUR/kWh per unit of utilisation error
+- gain `k` = 0.01 EUR/kWh per unit of utilisation error
 - cap = 0.06 EUR/kWh
 
 Then:
 
-`b[t] = clip(b0 + k × (target - u[t-1]), 0, cap) = clip(0.0125 + 0.05 × (0.90 - u[t-1]), 0, 0.06)`
+`b[t] = clip(b0 + k × (target - u[t-1]), 0, cap) = clip(0.0125 + 0.01 × (0.90 - u[t-1]), 0, 0.06)`
 
 This is a stateless proportional feedback rule. At the 90% target the bonus is the base 0.0125 EUR/kWh; below target it rises and above target it falls. The rule does not need to reconstruct a previous bonus from subsidy spending, so it remains well-defined even when previous P2P volume is zero.
 
@@ -91,6 +91,6 @@ Run all scenarios with the same seed/input traces:
 3. adaptive
 4. adaptive + PV shortage
 
-Compare P2P utilisation, total P2P kWh, external-grid import, external-energy cost, regulator bonus cost, renewable share, fairness, and number of bans.
+Compare P2P utilisation, total P2P kWh, external-grid import, net prosumer payments to the aggregator, regulator bonus cost, renewable share, fairness, and number of bans.
 
 The expected conclusion should be based on the simulation output, not assumed in advance. A useful result is a trade-off: adaptive incentives can increase P2P utilisation, but may require additional regulator subsidy.

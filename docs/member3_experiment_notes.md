@@ -1,4 +1,4 @@
-# Member 3 — regulator evaluation (preliminary)
+# Member 3 — regulator evaluation
 
 **Status (9 December 2026):** The Member 3 regulator, metrics and charts are merged into `main`. Integration with the real trading engine on `member_2` (commit `7656bf6f3a299617e9fd1b0616a878e4c5701ca1`) passed 111 tests and all four standard scenarios in the local run. The prosumer and decision modules still used stubs, so all numerical findings below are preliminary, not final results.
 
@@ -65,3 +65,58 @@ The `--require-real` flag must reject runs with placeholder modules. Re-run the 
 - Clarify that cumulative bans are hourly ban occurrences, not counts of distinct prosumers.
 - Display undefined hourly P2P utilisation as unavailable when no energy can be traded. Keep the aggregate utilisation defined as total P2P energy divided by total tradable energy.
 - Verify the fixed/adaptive trade-off after real prosumer and decision integration. No production regulator parameter change is proposed yet.
+
+
+## Final integrated evaluation — 11 December 2026
+
+All six real modules are active. The integrated model was
+evaluated through 135 additional comparative simulations,
+followed by 36 production-policy validation runs.
+
+The final adaptive gain is 0.010, reduced from 0.050.
+The base reward remains 0.0125 EUR/kWh. Green-first
+priority and anti-gouging safeguards are retained.
+
+### Final acceptance results
+
+Six seeds: 7, 42, 123, 17, 81 and 2026.
+PV scales: 1.0 and 0.5.
+Each simulation uses 100 prosumers and 24 hourly steps.
+
+| Policy | Normal PV | PV shortage | Mean subsidy normal | Mean subsidy shortage |
+|---|---:|---:|---:|---:|
+| Baseline | 91.21% | 83.68% | EUR 0 | EUR 0 |
+| Fixed | 95.38% | 95.70% | EUR 2.020 | EUR 1.732 |
+| Adaptive | 94.94% | 95.70% | EUR 1.891 | EUR 1.649 |
+
+Values are arithmetic means across six seeds.
+
+- All 157 automated tests passed after implementation changes.
+- All four standard simulation scenarios passed.
+- All 36 acceptance runs passed blockchain and energy checks.
+- Adaptive utilisation exceeded 90% in all 12 tested cases.
+- Adaptive utilisation ranged from 92.30% to 97.22%.
+- Adaptive subsidies were lower in all 12 matched comparisons.
+- Mean subsidy expenditure was 5.66% lower than fixed,
+  with a utilisation difference of -0.22 percentage points.
+- The adaptive policy recorded 60 cumulative hourly bans.
+
+### Final decision
+
+Retain the adaptive policy with gain 0.010 and base
+bonus 0.0125 EUR/kWh. This provides a useful trade-off
+between P2P utilisation and subsidy expenditure.
+
+The fixed policy remains a strong alternative and achieves
+slightly higher utilisation under normal PV conditions.
+
+The final experiments reuse the six study seeds, so the
+results establish performance in tested conditions rather
+than a guarantee for every possible community.
+
+The previous sections contain historical stub-based
+results using PV scale 0.3 and must not be interpreted
+as the final integrated results.
+
+Current experiment scripts use PV scale 0.5, consistent
+with the integrated household model.
