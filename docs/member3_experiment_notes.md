@@ -1,6 +1,6 @@
 # Member 3 — regulator evaluation
 
-**Status (9 December 2026):** The Member 3 regulator, metrics and charts are merged into `main`. Integration with the real trading engine on `member_2` (commit `7656bf6f3a299617e9fd1b0616a878e4c5701ca1`) passed 111 tests and all four standard scenarios in the local run. The prosumer and decision modules still used stubs, so all numerical findings below are preliminary, not final results.
+**Status (11 December 2026):** final. The integrated results with the real prosumer, decision, trading and regulator modules are in the section **Final acceptance results** at the end of this file. The sections before it are historical: they were run while the prosumer and decision modules were still stubs (PV shortage scale 0.3) and must not be used as final results.
 
 ## Experiments
 

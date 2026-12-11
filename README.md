@@ -1,45 +1,22 @@
-# GridShare 100 – P2P energy trading simulator
+# GridShare 100 – P2P energy trading in a prosumer community
 
-Smart Grids course project (Politecnico di Torino). A community of 100 prosumers
-balances its energy in three stages every hour (self-balancing → bilateral P2P
-negotiation → local market through the load aggregator), guided by a regulator,
-with every agreed trade recorded on a Proof-of-Stake blockchain with 10+ validators.
+Smart Grids course project (Politecnico di Torino). A community of **100
+prosumers** balances its energy every hour in three stages, in this order:
 
-> **Status:** all modules are real: prosumer model, forecasts and decisions
-> (Member 1), P2P and local market (Member 2), regulator, metrics and charts
-> (Member 3), blockchain, simulation, demo, report, tests and CI (Member 4).
-> The stubs in `gridshare/stubs/` are kept only as test fixtures and fallback.
-> See `INTEGRATION.md`; the regulator rules are in `docs/regulator_spec.md`.
+1. **self-balancing** – each household covers its own demand with its own PV;
+2. **self-organised bilateral (P2P) negotiation** – households with a surplus sell
+   to households with a deficit, at prices they choose;
+3. **local market through the load aggregator** – what is left is traded in a
+   local auction, and only the final remainder is exchanged with the external grid.
 
-## Where to write your code (team)
-
-Create your module **directly in `gridshare/`**, with exactly this name:
-
-| Member | File(s) to create |
-|---|---|
-| Member 1 | `gridshare/prosumer.py`, `gridshare/decision.py` |
-| Member 2 | `gridshare/trading.py` |
-| Member 3 | `gridshare/regulator.py`, `gridshare/metrics.py`, `gridshare/charts.py` |
-
-The quickest start: copy the matching file from `gridshare/stubs/`
-(e.g. `stubs/trading_stub.py` → `gridshare/trading.py`), keep the function
-signature, and replace the logic with yours. The simulator then uses your file
-automatically instead of the stub; check the "modules used" line printed by
-`python run_demo.py --quiet`.
-
-**Fix the imports in the copied file.** The file moves up one folder, so the
-relative imports lose one dot:
-
-    from ..contract import ...   →   from .contract import ...
-
-If you forget, the run stops immediately with an `ImportError`.
-
-Do not edit `gridshare/stubs/`. Read `INTEGRATION.md` for the rules your output
-must satisfy.
+A **regulator** steers the community towards its objective (more local P2P trading
+of renewable energy) with rewards and one-step trading bans, and **every agreed
+transaction** (P2P and local market) is recorded on a **Proof-of-Stake blockchain
+with 10+ validators**. The simulation runs for 24 hourly steps (or more).
 
 ## 1. Setup
 
-Requires Python 3.9 or newer (CI tests 3.11 and 3.13; ArcGIS Pro's Python also works).
+Requires Python 3.9 or newer (tested on 3.11 and 3.13; ArcGIS Pro's Python also works).
 
 ```bash
 python -m venv .venv
@@ -50,149 +27,192 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-The simulator itself uses only the Python standard library. `matplotlib` is only
-needed for the charts, and `pytest` only for the tests.
+The simulator uses only the Python standard library; `matplotlib` is needed for
+the charts and `pytest` for the tests.
 
 ## 2. Run
 
 ```bash
-python run_demo.py                        # adaptive regulator, 24 steps, prints every step
-python run_demo.py --scenario all         # baseline, fixed, adaptive, pv_shortage + comparison table
+python run_demo.py --scenario all              # all four scenarios + comparison table + HTML report
+python run_demo.py --scenario all --seed 2026  # a community where the regulator also issues bans
+python run_demo.py                             # adaptive regulator only, prints every hour
 python run_demo.py --scenario baseline --steps 48 --seed 7
-python run_demo.py --faulty-validators 2  # 2 of 10 validators refuse to sign: blocks still exceed the 2/3 quorum
-python run_demo.py --use-stubs            # ignore real modules, run stubs only
-python run_demo.py --no-open              # write the HTML report without opening the browser
+python run_demo.py --faulty-validators 2       # 2 of 10 validators refuse to sign: blocks still final
 python run_demo.py --help
 ```
 
-Outputs go to `results/<scenario>/`:
+Every run prints, for each scenario, the automatic checks (blockchain valid, every
+agreed trade on the chain, tamper test, energy balance) and ends with
+`ALL CHECKS PASSED` or `SOME CHECKS FAILED`. It then writes and opens
+**`results/report.html`**: one self-contained page (no internet needed) with the
+scenario comparison, the checks, all charts, hour-by-hour tables and the
+blockchain (validators, stakes, last blocks, signatures). Use `--no-open` to write
+it without opening the browser.
 
-| File | Content |
+| Output (in `results/`) | Content |
 |---|---|
-| `steps.csv` | metrics for every time step (PV, demand, P2P/LOCAL kWh, tradable kWh, grid import, energy cost, bonus, banned, block hash) |
-| `transactions.csv` | every agreed trade (P2P and LOCAL) |
-| `ledger.json` | the full blockchain: validators, stakes, blocks, signatures |
-| `summary.json` | totals, checks, which modules were real or stubs |
-| `../comparison.csv` | one row per scenario (with `--scenario all`) |
-| `../charts/*.png` | comparison charts |
-| `../report.html` | **the HTML report** (see below) |
+| `<scenario>/steps.csv` | KPIs for every hour |
+| `<scenario>/transactions.csv` | every agreed trade (P2P and LOCAL) |
+| `<scenario>/ledger.json` | the full blockchain |
+| `<scenario>/summary.json` | totals and checks |
+| `comparison.csv`, `charts/*.png`, `report.html` | scenario comparison |
 
-At the end of each scenario the demo prints the automatic checks: chain valid,
-every agreed trade on chain, tamper test (one recorded trade is modified in a
-copy of the chain and the change is detected), energy balance. The comparison
-table shows the key regulator indicator, **P2P / tradable**: the share of the
-energy that *could* be traded between neighbours (min of total surplus and total
-deficit) that actually *was* traded P2P. Wrong arguments (fewer than 24 steps,
-fewer than 10 validators, ...) stop with a short error message.
+## 3. Players and models
 
-**HTML report.** At the end of every run `<out>/report.html` (default `results/report.html`) is written and
-opened in the browser. It is a single self-contained file (charts embedded, no
-internet needed) with: overall verdict, scenario comparison table, the automatic
-checks per scenario, all charts, hour-by-hour tables, and the blockchain
-(validators, stakes, last blocks, signatures). Use it during the presentation,
-and keep a copy as a backup of the live demo. `--no-open` writes it without
-opening the browser, `--no-report` skips it. On CI servers it is never opened.
+Units: 1 step = 1 hour, energy in kWh, prices in EUR/kWh. Grid tariffs:
+retail price *P_ret* = 0.30 (what the community pays to import), feed-in price
+*P_fi* = 0.06 (what it receives to export).
 
-## 3. Tests
+### Prosumers (Member 1 – `prosumer_model.py`, `forecast.py`, `prosumer.py`)
+* **Households.** 5 archetypes (working couple, family, work from home, retired,
+  student), each with its own daily consumption range and hourly shape built from
+  peaks and plateaus; the shape is normalised so the 24 hourly values add up to the
+  household's daily consumption *E_day*: `D_h = w_h / Σw · E_day`.
+  About half of the households own rooftop PV, the others are pure consumers (otherwise
+  every house has a surplus at noon and nobody would buy). Each household has a
+  trading behaviour: conservative, aggressive or green.
+* **PV.** `PV_h = C · sin(π (h − 6) / 12)` for 6 ≤ h ≤ 18, else 0, where *C* is the
+  installed power (1.5–4 kW): production follows the sun, zero at night, peak at
+  noon.
+* **Forecasts.** PV forecast `PV̂_h = PV_h · (1 + ε)` and price forecast
+  `f_h = p_h · (1 + ε)`, with ε uniform in ±10 % and *p_h* a reference hourly price
+  curve (cheap at midday, expensive in the evening). Decisions are taken on the
+  forecasts, before the hour.
+* **Self-balancing.** `s = min(PV, D)` is used at home; surplus `S = PV − s`,
+  deficit `Δ = D − s` (a household never has both).
 
-```bash
-pytest -q
-```
+### Decisions (Member 1 – `decision.py`)
+* **Side and quantity.** Expected net energy `n̂ = PV̂ − D`: SELL if positive, BUY if
+  negative. The quantity offered is `q = min(|n̂|, real surplus or deficit)`; the
+  household only trades energy it really has (any mismatch is settled by the
+  aggregator).
+* **P2P price** from the price forecast *f*, by behaviour:
+  conservative buys up to 0.90 f / sells from 1.10 f (trades only at a good price),
+  aggressive 1.10 f / 0.90 f (eager to trade), green 1.05 f / 0.95 f (values local PV).
+* **Local-market price.** For what is not sold/bought P2P, the household concedes
+  part of the way towards its outside option, the grid tariff *T* (*P_ret* for a
+  buyer, *P_fi* for a seller): `ℓ = p + c (T − p)`, with c = 0.25 conservative,
+  0.75 aggressive, 0.50 green. This is the quantity and price it brings to the
+  local market.
 
-157 tests: blockchain (validators, hashing, signatures, quorum, proposer and stake
-history, tampering, truncation, malformed/NaN/invalid/double-spent trades),
-interface contract, stubs, prosumer model and decisions (Member 1), trading and
-local market (Member 2), regulator and metrics (Member 3), CLI, HTML report,
-submission ZIP, and full 24-step runs of all scenarios.
-GitHub Actions (`.github/workflows/ci.yml`) runs the tests and the full
-simulation on every push and pull request, on Linux and Windows.
+### P2P negotiation and local market (Member 2 – `trading.py`)
+* **P2P.** Banned households are excluded. The regulator bonus *b* is paid to P2P
+  sellers, so a seller accepts the effective ask `a' = max(0, a − b)`. Asks are
+  sorted from the cheapest (green sellers first on ties), bids from the highest;
+  the best bid trades with the best ask while `bid ≥ a'`, with partial fills, at
+  `price = (bid + a') / 2` (the gain from trade is shared). This decides **with
+  whom** each household trades.
+* **Local market.** The remaining orders enter a double auction with their local
+  prices *ℓ*, ranked and matched in the same way. The aggregator is the
+  counterparty of every local trade (two LOCAL transactions per match).
+* **External grid.** Whatever is still open is settled with the aggregator at
+  *P_ret* / *P_fi*; the aggregator imports or exports only the net remainder.
 
-## Submission ZIP (Member 4)
+### Regulator (Member 3 – `regulator.py`, `metrics.py`, `charts.py`, `docs/regulator_spec.md`)
+* **Objective:** maximise the P2P utilisation
+  `u = P2P kWh / min(Σ surplus, Σ deficit)`, the share of the energy that *could*
+  be traded between neighbours in that hour that actually *was*. (Without storage,
+  grid import − export = demand − PV is fixed by physics, so the regulator acts on
+  how energy is traded, not on how much is imported.)
+* **Reward:** P2P seller bonus. Fixed policy: *b* = 0.0125. Adaptive policy:
+  `b_t = clip(0.0125 + 0.01 · (0.90 − u_{t−1}), 0, 0.06)` – below the 90 % target
+  the bonus rises, above it falls; after an hour with nothing to trade (night) it
+  goes back to the base 0.0125 instead of reacting to a meaningless 0 %.
+* **Priority:** green sellers first on price ties.
+* **Punishment:** a seller asking more than 1.2 × its price forecast or more than
+  0.27 (90 % of the retail tariff) is banned from P2P for the next hour (it can
+  still use the aggregator).
 
-```bash
-python tools/make_submission.py --slides GridShare100_slides.pdf
-```
+### Blockchain (Member 4 – `blockchain.py`)
+* **Validators:** 10 (configurable, ≥ 10), each with a stake (initially 50–150) and
+  a secret signing key.
+* **Proposer:** chosen with probability proportional to stake,
+  `P(v) = stake_v / Σ stake`, using the previous block hash as random seed
+  (reproducible); faulty validators never propose.
+* **Block:** one per hour, containing every P2P and LOCAL transaction of that hour,
+  the SHA-256 Merkle root of the transactions, the hash of the previous block and
+  a snapshot of the stakes. The block hash is SHA-256 of this header, so changing
+  any trade changes the Merkle root and breaks every following link.
+* **Validation and finality:** every validator re-checks the trades (quantity > 0,
+  price ≥ 0, buyer ≠ seller, local trades with the aggregator, no double spend),
+  the Merkle root, the link and the hash, then signs (HMAC-SHA256). A block is final
+  when the signing validators hold **more than 2/3 of the total stake**, so up to
+  2 of 10 faulty validators are tolerated. The proposer earns +1 stake.
+* **Audit:** `verify_chain()` recomputes every hash, root, link, signature, quorum,
+  proposer choice and stake; the demo modifies one recorded trade in a copy of the
+  chain and shows that the change is detected.
 
-Writes `dist/GridShare100_submission.zip` with the code, tests, example data,
-docs, README, `HOW_TO_RUN.txt` and the slides under `slides/` (no `results/`,
-caches or personal folders). It then unzips the file into a temporary folder and
-runs the tests and the full demo there, exactly as the professor would, and warns
-if the deck has 10 or more slides or if a module still runs on a stub. Use
-`--no-slides` for a trial build.
+### Simulation controller (Member 4 – `simulation.py`, `run_demo.py`, `report.py`)
+Every hour: prosumers → regulator policy → decisions → P2P + local market →
+blockchain → metrics (fed back to the regulator). Every hand-over is checked
+against `contract.py` (100 records, no negative or NaN values, energy balance,
+orders within capacity, every surplus and deficit settled, banned households not
+trading P2P, P2P prices between ask − bonus and bid).
 
-## 4. Scenarios
+## 4. Scenarios and results
 
 | Scenario | Regulator | PV |
 |---|---|---|
-| `baseline` | none (price-only) | 100% |
-| `fixed` | fixed P2P bonus, green-first priority, anti-gouging ban | 100% |
-| `adaptive` | bonus adjusted every step towards a P2P target, same rules | 100% |
-| `pv_shortage` | adaptive | each household loses 40–60 % of its PV (stress test) |
+| `baseline` | none (price-only) | normal |
+| `fixed` | fixed bonus, green-first priority, bans | normal |
+| `adaptive` | adaptive bonus towards 90 %, same rules | normal |
+| `pv_shortage` | adaptive | every household loses 40–60 % of its PV |
 
-## 5. Architecture
+Results with the default seed 42 (100 prosumers, 24 hours):
+
+| Scenario | P2P kWh | P2P utilisation | Regulator bonus (EUR/day) | Bans | Grid import (kWh) |
+|---|---:|---:|---:|---:|---:|
+| baseline | 152.5 | 85.0 % | 0.00 | 0 | 409.7 |
+| fixed | 170.5 | 95.1 % | 2.13 | 0 | 409.7 |
+| adaptive | 170.0 | 94.8 % | 2.00 | 0 | 409.7 |
+| pv_shortage | 147.0 | 93.8 % | 1.76 | 0 | 439.7 |
+
+With seed 2026 the anti-gouging rule is also triggered (15 bans in the fixed and
+adaptive scenarios). The full regulator study over six seeds is in
+`docs/member3_experiment_notes.md`; it is reproduced by `tools/member3_*.py`.
+
+## 5. Tests and quality
+
+```bash
+python -m pytest -q
+```
+
+157 automated tests cover every module (blockchain security and tampering,
+interface checks, prosumer model and decisions, P2P and local market, regulator
+and metrics, report, submission ZIP) and full runs of all scenarios. GitHub
+Actions runs them, plus the full demo, on every change (Linux and Windows,
+Python 3.11 and 3.13).
+
+## 6. Repository structure
 
 ```
 gridshare/
-  contract.py      shared data types + validation (frozen interface, all members)
-  prosumer_model.py Member 1 – household archetypes, load and PV profiles
-  forecast.py      Member 1 – PV and price forecasts
-  prosumer.py      Member 1 – self-balancing, hourly states for the simulator
-  decision.py      Member 1 – side, quantity, P2P and local-market prices
-  trading.py       Member 2 – P2P matching and local double auction
-  blockchain.py    Member 4 – PoS ledger
-  simulation.py    Member 4 – 24-step controller, scenario configs, output writer
-  report.py        Member 4 – self-contained HTML report
-  regulator.py     Member 3 – regulator policy (see docs/regulator_spec.md)
-  metrics.py       Member 3 – per-step KPIs and anti-gouging violations
-  charts.py        Member 3 – scenario comparison charts
-  fixtures.py      loaders for example_inputs/ and example_outputs/
-  stubs/           simple stand-ins (used by some tests and as fallback)
-run_demo.py        Member 4 – CLI / live demo
-tools/make_fixtures.py   regenerates the example files
-tools/make_submission.py builds the ZIP for the course submission
-docs/              regulator rule specification
-tests/             pytest suite
+  contract.py        shared data types and validation between the modules
+  prosumer_model.py  Member 1 – household archetypes, load and PV profiles
+  forecast.py        Member 1 – PV and price forecasts
+  prosumer.py        Member 1 – self-balancing, hourly household states
+  decision.py        Member 1 – side, quantity, P2P and local-market prices
+  trading.py         Member 2 – P2P matching, local double auction, grid settlement
+  regulator.py       Member 3 – regulator policy
+  metrics.py         Member 3 – hourly KPIs and anti-gouging violations
+  charts.py          Member 3 – comparison charts
+  blockchain.py      Member 4 – Proof-of-Stake ledger
+  simulation.py      Member 4 – hourly controller and scenarios
+  report.py          Member 4 – HTML report
+  fixtures.py        loaders for the example files used by the tests
+  stubs/             simple reference implementations used by some tests
+run_demo.py          command-line demo
+docs/                regulator specification and experiment notes
+tests/               automated tests
+tools/               regulator experiments, example-file generator, submission ZIP builder
+example_inputs/, example_outputs/   example data for the tests
 ```
 
-Order of operations in every step (`simulation.py`):
+The submission ZIP is built with
+`python tools/make_submission.py --slides <deck.pdf>`: it packages the code and the
+slides, then unzips the package in a temporary folder and runs the tests and the
+demo there before you hand it in.
 
-1. **Prosumers** (M1): PV, demand, forecasts, self-balancing → surplus or deficit
-2. **Regulator** (M3): policy for this step, based on the previous step's metrics
-3. **Decisions** (M1): each prosumer sets quantity and limit price (bid/ask)
-4. **Trading** (M2): P2P matching, then the residual goes to the local market via `AGGREGATOR`
-5. **Blockchain** (M4): one block per step containing every agreed trade
-6. **Metrics** (M3): KPIs for the step, fed back to the regulator
-
-Every hand-over is checked against `contract.py`. If a module breaks the interface,
-the run stops with a clear `ContractError`.
-
-## 6. Blockchain (Member 4)
-
-* **Validators:** at least 10 (configurable), each with a stake and a secret signing key
-  generated with the OS secure random generator.
-* **Proposer:** chosen by stake-weighted random selection among the honest validators,
-  seeded with the previous block hash, so block hashes are reproducible.
-* **Block content:** every P2P and LOCAL trade of the step, the SHA-256 Merkle root of
-  those trades, the link to the previous block and a snapshot of the stakes. A block is
-  produced even when a step has no trades.
-* **Validation:** each validator re-checks the trade rules (positive quantity,
-  non-negative price, buyer ≠ seller, LOCAL trades must involve the aggregator, no
-  duplicates or double spends), the Merkle root, the previous-block link and the block
-  hash. It then signs with HMAC-SHA256.
-* **Finality:** a block is final once validators holding **more than 2/3** of the stake
-  have signed. The proposer earns a small stake reward. With 10 validators, 2 faulty ones
-  are always tolerated; with 3 it depends on how the stake is distributed (seed).
-* **Audit:** `verify_chain()` recomputes every hash, Merkle root, link, signature and
-  quorum, re-checks that each proposer was the correct stake-weighted choice and that
-  the stakes evolved correctly, and compares the chain length and tip with what the
-  simulation recorded. Any modification made without the validators' secret keys is detected.
-
-## 7. Notes for the team
-
-* With the stub data there is no battery or demand flexibility, so the community's
-  **net grid import is physically fixed** (total demand − total PV). The regulator
-  changes *how* energy is traded (P2P vs aggregator, prices, who may trade), not the
-  total import. To make the regulator reduce imports, Member 1 would need to add a
-  battery or flexible loads. This is optional.
-* Stub parameters such as the bonus, target and price markups are placeholders.
-  Member 3 should tune them in the real regulator.
+**Team:** Member 1 – prosumers, forecasts and decisions · Member 2 – P2P and local
+market · Member 3 – regulator, metrics and charts · Member 4 – blockchain,
+simulation, demo and integration.
