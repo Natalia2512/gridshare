@@ -5,12 +5,11 @@ balances its energy in three stages every hour (self-balancing → bilateral P2P
 negotiation → local market through the load aggregator), guided by a regulator,
 with every agreed trade recorded on a Proof-of-Stake blockchain with 10+ validators.
 
-> **Status:** blockchain, simulation controller, demo, report, tests and CI
-> (Member 4) and regulator, metrics and charts (Member 3) are complete. The
-> prosumer, decision and trading modules (Members 1–2) still run on **stubs**
-> (`gridshare/stubs/`), so the whole pipeline already runs end to end; the real
-> modules are used automatically once merged. See `INTEGRATION.md`; the regulator
-> rules are in `docs/regulator_spec.md`.
+> **Status:** all modules are real: prosumer model, forecasts and decisions
+> (Member 1), P2P and local market (Member 2), regulator, metrics and charts
+> (Member 3), blockchain, simulation, demo, report, tests and CI (Member 4).
+> The stubs in `gridshare/stubs/` are kept only as test fixtures and fallback.
+> See `INTEGRATION.md`; the regulator rules are in `docs/regulator_spec.md`.
 
 ## Where to write your code (team)
 
@@ -100,9 +99,10 @@ opening the browser, `--no-report` skips it. On CI servers it is never opened.
 pytest -q
 ```
 
-91 tests: blockchain (validators, hashing, signatures, quorum, proposer and stake
+157 tests: blockchain (validators, hashing, signatures, quorum, proposer and stake
 history, tampering, truncation, malformed/NaN/invalid/double-spent trades),
-interface contract, stubs, regulator and metrics (Member 3), CLI, HTML report,
+interface contract, stubs, prosumer model and decisions (Member 1), trading and
+local market (Member 2), regulator and metrics (Member 3), CLI, HTML report,
 submission ZIP, and full 24-step runs of all scenarios.
 GitHub Actions (`.github/workflows/ci.yml`) runs the tests and the full
 simulation on every push and pull request, on Linux and Windows.
@@ -127,13 +127,18 @@ if the deck has 10 or more slides or if a module still runs on a stub. Use
 | `baseline` | none (price-only) | 100% |
 | `fixed` | fixed P2P bonus, green-first priority, anti-gouging ban | 100% |
 | `adaptive` | bonus adjusted every step towards a P2P target, same rules | 100% |
-| `pv_shortage` | adaptive | 30% (stress test) |
+| `pv_shortage` | adaptive | each household loses 40–60 % of its PV (stress test) |
 
 ## 5. Architecture
 
 ```
 gridshare/
   contract.py      shared data types + validation (frozen interface, all members)
+  prosumer_model.py Member 1 – household archetypes, load and PV profiles
+  forecast.py      Member 1 – PV and price forecasts
+  prosumer.py      Member 1 – self-balancing, hourly states for the simulator
+  decision.py      Member 1 – side, quantity, P2P and local-market prices
+  trading.py       Member 2 – P2P matching and local double auction
   blockchain.py    Member 4 – PoS ledger
   simulation.py    Member 4 – 24-step controller, scenario configs, output writer
   report.py        Member 4 – self-contained HTML report
@@ -141,7 +146,7 @@ gridshare/
   metrics.py       Member 3 – per-step KPIs and anti-gouging violations
   charts.py        Member 3 – scenario comparison charts
   fixtures.py      loaders for example_inputs/ and example_outputs/
-  stubs/           temporary stand-ins until the real modules are merged
+  stubs/           simple stand-ins (used by some tests and as fallback)
 run_demo.py        Member 4 – CLI / live demo
 tools/make_fixtures.py   regenerates the example files
 tools/make_submission.py builds the ZIP for the course submission

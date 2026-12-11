@@ -24,7 +24,7 @@ import math
 from dataclasses import dataclass, field, asdict
 from typing import Dict, List, Optional
 
-CONTRACT_VERSION = "1.1"   # 1.1: tradable_kwh, max_markup, stricter validation.
+CONTRACT_VERSION = "1.2"   # 1.1: tradable_kwh, max_markup, stricter validation. 1.2: Order.local_limit_price.
 # Always build dataclasses with KEYWORD arguments, e.g. StepMetrics(step=3, p2p_kwh=1.2).
 
 AGGREGATOR_ID = "AGGREGATOR"
@@ -84,8 +84,16 @@ class Order:
     prosumer_id: str
     side: str                   # SIDE_BUY | SIDE_SELL
     quantity_kwh: float         # > 0
-    limit_price: float          # EUR/kWh: max price for BUY, min price for SELL
+    limit_price: float          # EUR/kWh: max price for BUY, min price for SELL (P2P stage)
     behaviour: str = "conservative"
+    # EUR/kWh the prosumer accepts in the LOCAL market (stage 3) for the part not
+    # traded P2P. None = same as limit_price. The course asks that each prosumer
+    # chooses quantity AND price also when it goes to the local market.
+    local_limit_price: Optional[float] = None
+
+    @property
+    def local_price(self) -> float:
+        return self.limit_price if self.local_limit_price is None else self.local_limit_price
 
 
 # --------------------------------------------------------------------------- #
@@ -244,6 +252,8 @@ def validate_orders(orders: List[Order], prosumers: List[ProsumerState], step: i
             raise ContractError(f"order {o.order_id}: quantity/price must be finite numbers")
         if o.quantity_kwh <= 0:
             raise ContractError(f"order {o.order_id}: quantity must be > 0")
+        if o.local_limit_price is not None and (not _finite(o.local_limit_price) or o.local_limit_price < 0):
+            raise ContractError(f"order {o.order_id}: local_limit_price must be None or a finite number >= 0")
         if o.limit_price < 0:
             raise ContractError(f"order {o.order_id}: negative price")
         p = by_id[o.prosumer_id]

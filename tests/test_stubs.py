@@ -19,7 +19,7 @@ def test_prosumers_100_valid_records_every_step():
 def test_pv_shortage_scales_pv():
     full = sum(p.pv_kwh for p in F["prosumer"](12, 42, None, config_for("adaptive")))
     low = sum(p.pv_kwh for p in F["prosumer"](12, 42, None, config_for("pv_shortage")))
-    assert 0.2 * full < low < 0.4 * full
+    assert 0.4 * full < low < 0.6 * full      # pv_shortage scenario: pv_scale = 0.5
 
 
 def test_decisions_respect_capacity_and_behaviour():

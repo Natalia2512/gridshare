@@ -18,7 +18,8 @@ Stage 2 - bilateral P2P negotiation (regulator rules enforced here)
 Stage 3 - local market (double auction run by the aggregator)
     * Every order quantity left after P2P (including the orders of banned
       prosumers, who may still settle through the aggregator) enters the local
-      order book with its OWN limit price; no regulator bonus applies here.
+      order book with its OWN local-market price (Order.local_limit_price, falling
+      back to the P2P limit price); no regulator bonus applies here.
     * Remaining bids are ranked from highest to lowest price, remaining asks
       from lowest to highest, and matched while ``bid >= ask``, with partial
       fills, at the midpoint of bid and ask.
@@ -144,9 +145,11 @@ def local_market_stage(step: int, orders: List[Order], open_qty: Dict[str, float
     """Double auction on the orders left after P2P, then grid settlement of the
     rest. ``traded`` maps prosumer ID -> kWh already traded P2P (bought or
     sold). Returns (LOCAL transactions, residual import, residual export)."""
-    asks = [_Book(o, open_qty[o.order_id], o.limit_price)
+    # Each prosumer uses its own LOCAL-market price (contract 1.2); falls back
+    # to the P2P limit price when the decision model does not set one.
+    asks = [_Book(o, open_qty[o.order_id], o.local_price)
             for o in orders if o.side == SIDE_SELL and open_qty[o.order_id] > Q_EPS]
-    bids = [_Book(o, open_qty[o.order_id], o.limit_price)
+    bids = [_Book(o, open_qty[o.order_id], o.local_price)
             for o in orders if o.side == SIDE_BUY and open_qty[o.order_id] > Q_EPS]
     _sort_asks(asks, green_first=False)
     _sort_bids(bids)
