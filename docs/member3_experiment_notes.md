@@ -120,3 +120,24 @@ as the final integrated results.
 
 Current experiment scripts use PV scale 0.5, consistent
 with the integrated household model.
+
+## Update, 27 December 2026: bans that change behaviour
+
+In the 11 December version bans were only issued for hour 18, when there is no PV, and
+green-first never met a price tie. Removing either rule left every trade unchanged in
+180 runs (60 seeds, 3 scenarios). Two changes were made: the markup limit went from
+1.20 to 1.05 times the price forecast, and a banned household then asks at most 0.95
+times its forecast. This section replaces the acceptance results above.
+
+Same six seeds (7, 42, 123, 17, 81, 2026), 100 prosumers, 24 hours, means:
+
+| Policy | Normal PV | PV shortage | Subsidy normal (EUR/day) | Subsidy shortage (EUR/day) |
+|---|---:|---:|---:|---:|
+| Baseline | 91.21% | 83.68% | 0 | 0 |
+| Fixed | 96.60% | 96.79% | 2.047 | 1.753 |
+| Adaptive | 96.00% | 96.79% | 1.912 | 1.667 |
+
+- With seeds 1-40, bans change the P2P trades of the adaptive scenario in 32 seeds and
+  green-first in 40. The effect of the bans is small.
+- With normal PV, fixed reaches slightly more P2P than adaptive; adaptive spends about 7% less.
+- All runs passed the blockchain and energy-balance checks.

@@ -25,7 +25,7 @@ Integration rules added by Member 4 (to keep the energy balance exact):
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
+from typing import Collection, List
 
 from .contract import SIDE_BUY, SIDE_SELL, Order, ProsumerState, SimConfig
 
@@ -35,6 +35,8 @@ MIN_QTY = 1e-6
 BUY_FACTOR = {"conservative": 0.90, "aggressive": 1.10, "green": 1.05}
 SELL_FACTOR = {"conservative": 1.10, "aggressive": 0.90, "green": 0.95}
 LOCAL_CONCESSION = {"conservative": 0.25, "aggressive": 0.75, "green": 0.50}
+# After a P2P ban a seller asks no more than a green seller does (0.95 f).
+SANCTIONED_SELL_FACTOR = 0.95
 
 
 @dataclass
@@ -87,7 +89,10 @@ def local_market_price(limit: float, side: str, behavior: str, config: SimConfig
     return limit + LOCAL_CONCESSION[behavior] * (target - limit)
 
 
-def decide_orders(step: int, prosumers: List[ProsumerState], config: SimConfig) -> List[Order]:
+def decide_orders(step: int, prosumers: List[ProsumerState], config: SimConfig,
+                  sanctioned: Collection[str] = ()) -> List[Order]:
+    """One order per household. ``sanctioned``: households banned by the regulator
+    in this hour or earlier; as sellers they ask at most 0.95 x the price forecast."""
     orders: List[Order] = []
     lo, hi = config.grid_feed_in_price, config.grid_retail_price
     for p in prosumers:
@@ -99,7 +104,10 @@ def decide_orders(step: int, prosumers: List[ProsumerState], config: SimConfig) 
         qty = round(min(d.quantity_kwh, real), 6)
         if qty <= MIN_QTY:
             continue            # forecast side differs from reality: aggregator settles it
-        limit = min(hi, max(lo, d.limit_price_eur_kwh))
+        limit = d.limit_price_eur_kwh
+        if d.side == SIDE_SELL and p.prosumer_id in sanctioned:
+            limit = min(limit, SANCTIONED_SELL_FACTOR * p.forecast_price)
+        limit = min(hi, max(lo, limit))
         local = min(hi, max(lo, local_market_price(limit, d.side, p.behaviour, config)))
         tag = "S" if d.side == SIDE_SELL else "B"
         orders.append(Order(order_id=f"O-{step:03d}-{p.prosumer_id}-{tag}", step=step,

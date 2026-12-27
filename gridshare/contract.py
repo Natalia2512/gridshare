@@ -10,7 +10,7 @@ Units: 1 time step = 1 hour, energy in kWh, prices in EUR/kWh.
 Module ownership and the function each module must expose
 --------------------------------------------------------
 Member 1  gridshare/prosumer.py   simulate_step(step, seed, prev_state, config) -> list[ProsumerState]
-Member 1  gridshare/decision.py   decide_orders(step, prosumers, config) -> list[Order]
+Member 1  gridshare/decision.py   decide_orders(step, prosumers, config, sanctioned=()) -> list[Order]
 Member 2  gridshare/trading.py    clear_markets(step, orders, prosumers, policy, config) -> MarketResult
 Member 3  gridshare/regulator.py  get_policy(step, previous_metrics, config) -> Policy
 Member 3  gridshare/metrics.py    evaluate(step, prosumers, orders, market, policy) -> StepMetrics
@@ -24,7 +24,7 @@ import math
 from dataclasses import dataclass, field, asdict
 from typing import Dict, List, Optional
 
-CONTRACT_VERSION = "1.2"   # 1.1: tradable_kwh, max_markup, stricter validation. 1.2: Order.local_limit_price.
+CONTRACT_VERSION = "1.3"   # 1.1: tradable_kwh, max_markup, stricter validation. 1.2: Order.local_limit_price. 1.3: decide_orders(sanctioned).
 # Always build dataclasses with KEYWORD arguments, e.g. StepMetrics(step=3, p2p_kwh=1.2).
 
 AGGREGATOR_ID = "AGGREGATOR"

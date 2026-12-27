@@ -90,6 +90,7 @@ def run_simulation(config: C.SimConfig, log: Optional[Callable[[str], None]] = N
     blocks: List[C.BlockResult] = []
     all_tx: List[C.Transaction] = []
     energy_ok = True
+    sanctioned: set = set()      # households banned at least once so far
 
     for step in range(config.n_steps):
         # 1. prosumers + self-balancing
@@ -99,7 +100,12 @@ def run_simulation(config: C.SimConfig, log: Optional[Callable[[str], None]] = N
         policy = funcs["regulator"](step, prev_metrics, config)
         C.validate_policy(policy, step)
         # 3. prosumer decisions
-        orders = funcs["decision"](step, prosumers, config)
+        #    (a household that has been banned lowers its asking price)
+        sanctioned.update(policy.banned_prosumers)
+        if sanctioned and not config.use_stubs:
+            orders = funcs["decision"](step, prosumers, config, sanctioned=frozenset(sanctioned))
+        else:
+            orders = funcs["decision"](step, prosumers, config)
         C.validate_orders(orders, prosumers, step)
         # 4. P2P + local market
         market = funcs["trading"](step, orders, prosumers, policy, config)

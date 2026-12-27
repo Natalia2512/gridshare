@@ -38,7 +38,7 @@ MAX_BONUS = 0.06      # hard budget/safety cap, EUR/kWh
 
 # Anti-gouging safeguards. A seller that violates either rule in step t is
 # excluded from P2P trading in step t+1 (but can still use the aggregator).
-MAX_MARKUP = 0.20
+MAX_MARKUP = 0.05
 PRICE_CAP_FACTOR = 0.90
 EPS = 1e-9
 
