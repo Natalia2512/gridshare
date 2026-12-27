@@ -218,3 +218,29 @@ def test_chart_generation(tmp_path):
     paths = charts.make_charts(data, str(tmp_path))
     assert len(paths) == len(charts.SERIES) + 1
     assert all(Path(path).exists() for path in paths)
+
+
+def test_bans_change_trades_and_sellers_lower_their_price():
+    """A ban must have a real effect: different trades, and no repeated violation."""
+    import dataclasses
+
+    from gridshare import regulator
+    from gridshare.simulation import config_for, run_simulation
+
+    cfg = config_for("adaptive", seed=2026)
+    with_bans = run_simulation(cfg)
+    original = regulator.get_policy
+    try:
+        regulator.get_policy = lambda s, m, c: dataclasses.replace(original(s, m, c), banned_prosumers=[])
+        without_bans = run_simulation(cfg)
+    finally:
+        regulator.get_policy = original
+
+    def p2p(result):
+        return [(t.step, t.buyer_id, t.seller_id, t.quantity_kwh) for t in result.transactions
+                if t.market_type == "P2P"]
+
+    assert p2p(with_bans) != p2p(without_bans)
+    # violations of one hour are the bans of the next: nobody is caught twice
+    caught = [pid for m in with_bans.metrics for pid in m.violators]
+    assert caught and len(caught) == len(set(caught))

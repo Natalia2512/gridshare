@@ -36,9 +36,11 @@ In fixed and adaptive modes, green-oriented sellers receive priority when effect
 A SELL order is marked as a violation when either condition is true:
 
 - ask price > 90% of the grid retail tariff; or
-- ask price > forecast price × 1.20.
+- ask price > forecast price × 1.05.
 
 Violations detected at step `t` are included in the policy for step `t+1`. Those prosumers are excluded from P2P for one step but may still settle through the aggregator, so the energy balance is never broken.
+
+A banned household also changes its behaviour: from the ban on, it asks at most 0.95 × its price forecast (`SANCTIONED_SELL_FACTOR` in `gridshare/decision.py`). This keeps it below the 1.05 limit, so it is not banned twice, and creates price ties with green sellers, where the green-first priority applies.
 
 ## 3. Scenario policies
 

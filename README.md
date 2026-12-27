@@ -34,7 +34,7 @@ the charts and `pytest` for the tests.
 
 ```bash
 python run_demo.py --scenario all              # all four scenarios + comparison table + HTML report
-python run_demo.py --scenario all --seed 2026  # a community where the regulator also issues bans
+python run_demo.py --scenario all --seed 2026  # a community where bans also change the adaptive P2P trades
 python run_demo.py                             # adaptive regulator only, prints every hour
 python run_demo.py --scenario baseline --steps 48 --seed 7
 python run_demo.py --faulty-validators 2       # 2 of 10 validators refuse to sign: blocks still final
@@ -89,6 +89,8 @@ retail price *P_ret* = 0.30 (what the community pays to import), feed-in price
 * **P2P price** from the price forecast *f*, by behaviour:
   conservative buys up to 0.90 f / sells from 1.10 f (trades only at a good price),
   aggressive 1.10 f / 0.90 f (eager to trade), green 1.05 f / 0.95 f (values local PV).
+* **After a ban.** A household banned by the regulator lowers its asking price: from then
+  on it sells from at most 0.95 f, like a green household, so it is not banned again.
 * **Local-market price.** For what is not sold/bought P2P, the household concedes
   part of the way towards its outside option, the grid tariff *T* (*P_ret* for a
   buyer, *P_fi* for a seller): `ℓ = p + c (T − p)`, with c = 0.25 conservative,
@@ -119,7 +121,7 @@ retail price *P_ret* = 0.30 (what the community pays to import), feed-in price
   the bonus rises, above it falls; after an hour with nothing to trade (night) it
   goes back to the base 0.0125 instead of reacting to a meaningless 0 %.
 * **Priority:** green sellers first on price ties.
-* **Punishment:** a seller asking more than 1.2 × its price forecast or more than
+* **Punishment:** a seller asking more than 1.05 × its price forecast or more than
   0.27 (90 % of the retail tariff) is banned from P2P for the next hour (it can
   still use the aggregator).
 
@@ -136,8 +138,9 @@ retail price *P_ret* = 0.30 (what the community pays to import), feed-in price
 * **Validation and finality:** every validator re-checks the trades (quantity > 0,
   price ≥ 0, buyer ≠ seller, local trades with the aggregator, no double spend),
   the Merkle root, the link and the hash, then signs (HMAC-SHA256). A block is final
-  when the signing validators hold **more than 2/3 of the total stake**, so up to
-  2 of 10 faulty validators are tolerated. The proposer earns +1 stake.
+  when the signing validators hold **more than 2/3 of the total stake**, so the
+  validators that refuse to sign must hold less than 1/3 of it (with seed 42, the chain
+  works with 3 faulty validators out of 10 and stops with 4). The proposer earns +1 stake.
 * **Audit:** `verify_chain()` recomputes every hash, root, link, signature, quorum,
   proposer choice and stake; the demo modifies one recorded trade in a copy of the
   chain and shows that the change is detected.
@@ -163,12 +166,12 @@ Results with the default seed 42 (100 prosumers, 24 hours):
 | Scenario | P2P kWh | P2P utilisation | Regulator bonus (EUR/day) | Bans | Grid import (kWh) |
 |---|---:|---:|---:|---:|---:|
 | baseline | 152.5 | 85.0 % | 0.00 | 0 | 409.7 |
-| fixed | 170.5 | 95.1 % | 2.13 | 0 | 409.7 |
-| adaptive | 170.0 | 94.8 % | 2.00 | 0 | 409.7 |
-| pv_shortage | 147.0 | 93.8 % | 1.76 | 0 | 439.7 |
+| fixed | 175.9 | 98.0 % | 2.20 | 16 | 409.7 |
+| adaptive | 170.0 | 94.8 % | 2.00 | 16 | 409.7 |
+| pv_shortage | 151.8 | 96.9 % | 1.81 | 16 | 439.7 |
 
-With seed 2026 the anti-gouging rule is also triggered (15 bans in the fixed and
-adaptive scenarios). The full regulator study over six seeds is in
+Bans are issued with every seed; with seed 2026 they also change the P2P trades of the
+adaptive scenario (with seed 42 they only change its local-market trades). The full regulator study over six seeds is in
 `docs/member3_experiment_notes.md`; it is reproduced by `tools/member3_*.py`.
 
 ## 5. Tests and quality
@@ -177,7 +180,7 @@ adaptive scenarios). The full regulator study over six seeds is in
 python -m pytest -q
 ```
 
-157 automated tests cover every module (blockchain security and tampering,
+158 automated tests cover every module (blockchain security and tampering,
 interface checks, prosumer model and decisions, P2P and local market, regulator
 and metrics, report, submission ZIP) and full runs of all scenarios. GitHub
 Actions runs them, plus the full demo, on every change (Linux and Windows,
