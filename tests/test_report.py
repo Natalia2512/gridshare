@@ -17,40 +17,38 @@ def entry(scenario="adaptive", **kw):
 
 
 def test_report_contains_key_sections(tmp_path):
-    out = build_report([entry("baseline"), entry("adaptive")], [], str(tmp_path / "r.html"))
+    out = build_report([entry("baseline"), entry("adaptive")], str(tmp_path / "r.html"), command="python run_demo.py")
     text = open(out, encoding="utf-8").read()
     assert text.startswith("<!doctype html>")
-    for s in ("ALL CHECKS PASSED", "Scenario comparison", "Automatic checks", "Validators",
-              "baseline", "adaptive", "Modules used", "Placeholder modules in use"):
+    for s in ("python run_demo.py", "ALL CHECKS PASSED", "baseline", "adaptive", "P2P use", "hour by hour",
+              "last blocks of the chain", "detected: ", "Placeholder modules in use"):
         assert s in text
-    assert text.count("PASS</span>") == 2 * 5          # 5 checks x 2 scenarios
+    assert text.count("ok    </span>") == 5             # one line per check
     assert "<script" not in text                        # static page, no JS
+    assert not re.search(r'(src|href)=', text)          # no external files referenced
 
 
-def test_report_is_self_contained_with_charts(tmp_path):
-    from gridshare.simulation import make_charts
+def test_report_shows_the_simulation_numbers(tmp_path):
     e = entry()
-    charts = make_charts({"adaptive": e["result"].metrics}, str(tmp_path / "charts"), use_stubs=True)
-    out = build_report([e], charts, str(tmp_path / "r.html"))
-    text = open(out, encoding="utf-8").read()
-    if charts:
-        assert text.count("data:image/png;base64,") == len(charts)
-    assert not re.search(r'src="(?!data:)', text)       # no external files referenced
+    text = open(build_report([e], str(tmp_path / "r.html")), encoding="utf-8").read()
+    s = e["summary"]
+    assert f"{s['p2p_kwh']:.1f}" in text and f"{s['p2p_of_tradable']:.1%}" in text
+    assert e["result"].ledger.chain[-1].block_hash[:12] in text
 
 
 def test_report_marks_failures(tmp_path):
     e = entry()
     e["result"].chain_valid = False
     e["result"].chain_errors = ["block 3 (step 3): merkle root mismatch <script>"]
-    out = build_report([e], [], str(tmp_path / "r.html"), all_passed=False)
+    out = build_report([e], str(tmp_path / "r.html"), all_passed=False)
     text = open(out, encoding="utf-8").read()
-    assert "SOME CHECKS FAILED" in text and "FAIL</span>" in text
+    assert "SOME CHECKS FAILED" in text and "FAILED</span>" in text
     assert "<script>" not in text and "&lt;script&gt;" in text   # error text is escaped
 
 
 def test_report_without_entries_rejected(tmp_path):
     with pytest.raises(ValueError):
-        build_report([], [], str(tmp_path / "r.html"))
+        build_report([], str(tmp_path / "r.html"))
 
 
 def test_demo_writes_report_and_respects_flags(tmp_path):
@@ -78,10 +76,10 @@ def test_demo_does_not_open_browser_on_ci(tmp_path, monkeypatch):
 def test_verdict_follows_checks_and_failure_reason_visible(tmp_path):
     e = entry()
     e["result"].energy_balance_ok = False
-    out = build_report([e], [], str(tmp_path / "r.html"))          # caller says all_passed=True
+    out = build_report([e], str(tmp_path / "r.html"))          # caller says all_passed=True
     text = open(out, encoding="utf-8").read()
     assert "SOME CHECKS FAILED" in text
-    assert "Check failed" in text and "Energy balance" in text
+    assert "FAILED</span>  energy balance" in text
 
 
 def test_stale_report_removed_when_run_crashes(tmp_path, capsys):

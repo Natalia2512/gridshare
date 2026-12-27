@@ -140,7 +140,7 @@ def run(args) -> int:
         print("charts ->", ", ".join(charts) if charts else "matplotlib not installed, charts skipped")
     if not args.no_report:
         cmd = "python run_demo.py " + quote_args(sys.argv[1:]) if argv_is_cli() else ""
-        report = build_report(entries, charts, report_path, command=cmd, all_passed=not failed)
+        report = build_report(entries, report_path, command=cmd, all_passed=not failed)
         print("report ->", report)
         if not args.no_open and not os.environ.get("CI"):
             try:

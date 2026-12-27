@@ -44,9 +44,9 @@ python run_demo.py --help
 Every run prints, for each scenario, the automatic checks (blockchain valid, every
 agreed trade on the chain, tamper test, energy balance) and ends with
 `ALL CHECKS PASSED` or `SOME CHECKS FAILED`. It then writes and opens
-**`results/report.html`**: one self-contained page (no internet needed) with the
-scenario comparison, the checks, all charts, hour-by-hour tables and the
-blockchain (validators, stakes, last blocks, signatures). Use `--no-open` to write
+**`results/report.html`**: one self-contained page (no internet needed) in the
+style of the terminal, with the scenario comparison, one day hour by hour, the last
+blocks of the chain and the checks. The charts are in `results/charts/`. Use `--no-open` to write
 it without opening the browser.
 
 | Output (in `results/`) | Content |
